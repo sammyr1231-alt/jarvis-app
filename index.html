@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070D14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Jarvis">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="robots" content="noindex, nofollow">
+<title>Jarvis</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icones/favicon.png">
+<link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
+<style>
+:root{--bg:#070D14;--card:#0B1E2A;--line:#2B5266;--ink:#E6F4FA;--mute:#9DB8C6;--acc:#7FE7FF;--urg:#FFB27A}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#portail{position:fixed;inset:0;width:100%;height:100%;border:0;background:var(--bg)}
+#demarrage{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:var(--bg);z-index:5;transition:opacity .4s}
+#demarrage img{width:96px;height:96px;border-radius:24px;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(.94);filter:brightness(1.25)}}
+#demarrage p{color:var(--mute);margin:0}
+#barre{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:9;display:none;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--urg);border-radius:16px;background:rgba(11,30,42,.97)}
+#barre div{display:flex;gap:8px}
+button,.bt{font:inherit;cursor:pointer;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px 14px;text-decoration:none;text-align:center}
+.prim{border-color:var(--acc);color:var(--acc)}
+#hl{display:none;min-height:100%;padding:calc(14px + env(safe-area-inset-top)) 14px calc(30px + env(safe-area-inset-bottom))}
+h1{font:700 22px/1.2 "Space Grotesk",system-ui,sans-serif;margin:4px 0 2px;display:flex;align-items:center;gap:10px}
+h1 img{width:30px;height:30px;border-radius:8px}
+.sous{color:var(--urg);font-size:13px;margin:0 0 12px}
+.pad{display:grid;grid-template-columns:repeat(3,72px);gap:12px;justify-content:center;margin-top:18px}
+.pad button{height:72px;border-radius:50%;font-size:24px}
+.dots{display:flex;gap:12px;justify-content:center;margin:16px 0}.dots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--acc)}.dots i.on{background:var(--acc)}
+#verrou{text-align:center;padding-top:6vh}#verrou p{color:var(--mute)}
+.onglets{display:flex;gap:6px;margin:6px 0 12px}.onglets button{flex:1;padding:9px 6px;font-size:14px}.onglets button.on{border-color:var(--acc);color:var(--acc)}
+.ligne{display:flex;align-items:center;gap:10px;padding:11px 12px;margin:0 0 6px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.ligne.u{border-color:var(--urg)}.ligne small{display:block;color:var(--mute);font-size:12.5px}
+.ligne.fait{opacity:.45;text-decoration:line-through}
+.rayon{margin:14px 2px 6px;font:600 11px/1 "Space Grotesk",system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--acc)}
+.ajout{display:flex;gap:8px;margin-bottom:6px}.ajout input{flex:1;font:inherit;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.note{color:var(--mute);font-size:13.5px}
+.attente{color:var(--urg);font-size:12px;margin-left:auto;white-space:nowrap}
+</style>
+</head>
+<body>
+<div id="demarrage"><img src="icones/icone-192.png" alt=""><p>Ouverture du portail…</p></div>
+<div id="barre"><b>Le portail ne répond pas.</b><span class="note">Pas de réseau, ou ton compte Google n'est pas connecté dans cette application.</span>
+  <div><button class="prim" onclick="horsLigne()">Mode hors ligne</button><a class="bt" id="ouvrir" href="#">Ouvrir dans le navigateur</a></div></div>
+<div id="hl"></div>
+
+<script>
+// ===== Jarvis, lanceur de l'application (27/11/2026) =====
+// Ce dépôt est public : il ne contient aucune donnée. Les données arrivent du portail, après le code secret,
+// et ne sont gardées que sur ce téléphone pour le mode hors ligne.
+var EXEC = 'https://script.google.com/macros/s/AKfycbzOTyChj3jZEQ25XtAZl8pXXWEYQS6T63srCaixOxA40W4pTCGLe3Tm3RH5Nie41chW5A/exec';
+var MODE_TEST = true; // true : page de test du portail (avant la mise en service) ; false : page en service
+var ORIGINES = /^https:\/\/[a-z0-9-]*script\.googleusercontent\.com$/;
+
+var Q = new URLSearchParams(location.search), P = Q.get('p') || '';
+var test = Q.has('v') ? Q.get('v') == 'test' : MODE_TEST;
+var cible = EXEC + '?' + [test ? 'v=test' : '', P ? 'p=' + encodeURIComponent(P) : ''].filter(Boolean).join('&');
+var pret = false, source = null, origine = '';
+document.getElementById('ouvrir').href = cible;
+
+function lire(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+function ecrire(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function norm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+
+// ---------- En ligne : le portail dans l'application ----------
+function enLigne() {
+  var f = document.createElement('iframe'); f.id = 'portail'; f.src = cible;
+  f.allow = 'clipboard-write; camera; microphone; geolocation; screen-wake-lock';
+  document.body.insertBefore(f, document.body.firstChild);
+  setTimeout(function () { if (!pret) document.getElementById('barre').style.display = 'flex'; }, 15000);
+}
+window.addEventListener('message', function (e) {
+  if (!ORIGINES.test(e.origin) || !e.data || typeof e.data != 'object') return;
+  var m = e.data;
+  if (m.t == 'jarvis-pret') {
+    pret = true; source = e.source; origine = e.origin;
+    document.getElementById('barre').style.display = 'none';
+    var d = document.getElementById('demarrage'); d.style.opacity = 0; setTimeout(function () { d.style.display = 'none'; }, 400);
+    envoyerFile();
+  } else if (m.t == 'jarvis-snap' && m.fn) {
+    ecrire('snap:' + m.fn, { t: Date.now(), r: m.r });
+  } else if (m.t == 'jarvis-qui') {
+    ecrire('qui', m.qui);
+  } else if (m.t == 'jarvis-pin' && /^\d{4,6}$/.test(m.pin || '')) {
+    hacher(m.pin, null).then(function (o) { o.n = m.pin.length; ecrire('pin', o); });
+  } else if (m.t == 'jarvis-file-ok') {
+    ecrire('file', []);
+  }
+});
+function envoyerFile() { var q = lire('file', []); if (q.length && source) source.postMessage({ t: 'jarvis-file', ops: q }, origine); }
+
+// ---------- Code secret vérifié sur le téléphone (empreinte lente, jamais le code lui-même) ----------
+function hacher(pin, sel) {
+  sel = sel || Array.from(crypto.getRandomValues(new Uint8Array(16))).map(function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+  var enc = new TextEncoder();
+  return crypto.subtle.importKey('raw', enc.encode(pin), 'PBKDF2', false, ['deriveBits']).then(function (k) {
+    return crypto.subtle.deriveBits({ name: 'PBKDF2', salt: enc.encode(sel), iterations: 210000, hash: 'SHA-256' }, k, 256);
+  }).then(function (b) { return { sel: sel, h: Array.from(new Uint8Array(b)).map(function (x) { return ('0' + x.toString(16)).slice(-2); }).join('') }; });
+}
+
+// ---------- Hors ligne ----------
+var buf = '', vue = 'courses', ouvert = false;
+function horsLigne() {
+  var f = document.getElementById('portail'); if (f) f.remove();
+  document.getElementById('demarrage').style.display = 'none'; document.getElementById('barre').style.display = 'none';
+  document.getElementById('hl').style.display = 'block';
+  if (!lire('pin', null)) { entete('<p class="note">Le mode hors ligne s’active après une première ouverture du portail avec du réseau, depuis cette application. Reviens quand le réseau est là.</p><button class="prim" onclick="location.reload()">Réessayer</button>'); return; }
+  ouvert ? dessiner() : verrou();
+}
+function entete(h) {
+  var s = lire('snap:suivi', null) || lire('snap:coursesGet', null), d = s ? new Date(s.t) : null;
+  document.getElementById('hl').innerHTML = '<h1><img src="icones/icone-192.png" alt="">Jarvis</h1><p class="sous">Hors ligne' +
+    (d ? ' · données du ' + d.toLocaleDateString('fr-BE') + ' à ' + d.getHours() + ' h ' + ('0' + d.getMinutes()).slice(-2) : '') + '</p>' + h;
+}
+function verrou() {
+  entete('<div id="verrou"><p>Tape le code secret</p><div class="dots" id="dots"></div><div class="pad">' +
+    [1, 2, 3, 4, 5, 6, 7, 8, 9, '', 0, '⌫'].map(function (k) { return k === '' ? '<span></span>' : '<button onclick="touche(\'' + k + '\')">' + k + '</button>'; }).join('') +
+    '</div><p id="vmsg"></p></div>'); points();
+}
+function points() { var d = document.getElementById('dots'); if (d) d.innerHTML = [0, 1, 2, 3, 4, 5].slice(0, (lire('pin', {}) || {}).n || 4).map(function (i) { return '<i class="' + (i < buf.length ? 'on' : '') + '"></i>'; }).join(''); }
+function touche(k) {
+  if (k == '⌫') buf = buf.slice(0, -1); else if (buf.length < 6) buf += k; points();
+  var p = lire('pin', null);
+  if (buf.length == (p.n || 4)) { var essai = buf; buf = ''; document.getElementById('vmsg').textContent = 'Vérification…';
+    hacher(essai, p.sel).then(function (o) { if (o.h == p.h) { ouvert = true; dessiner(); }
+      else { points(); document.getElementById('vmsg').textContent = 'Code incorrect.'; } }); }
+}
+function onglets() {
+  return '<div class="onglets">' + [['courses', 'Courses'], ['jour', 'À l’œil'], ['affaires', 'Affaires']].map(function (o) {
+    return '<button class="' + (vue == o[0] ? 'on' : '') + '" onclick="vue=\'' + o[0] + '\';dessiner()">' + o[1] + '</button>'; }).join('') + '</div>';
+}
+function dessiner() {
+  var h = onglets();
+  if (vue == 'courses') h += courses(); else if (vue == 'jour') h += aLoeil(); else h += affaires();
+  h += '<p class="note" style="margin-top:18px">' + (navigator.onLine ? 'Le réseau semble revenu. ' : '') + '<button onclick="location.reload()">Ouvrir le portail</button></p>';
+  entete(h);
+}
+// Courses : la dernière liste, plus les changements faits ici (envoyés au retour du réseau)
+function listeCourses() {
+  var a = lire('snap:coursesLocal', null), b = lire('snap:coursesGet', null);
+  var L = ((a && (!b || a.t >= b.t)) ? a.r && a.r.l : b && b.r && b.r.liste) || [];
+  var q = lire('file', []), achete = {};
+  q.forEach(function (o) { if (o.t == 'buy') achete[o.id] = 1; });
+  L = L.map(function (x) { return { id: x.id, a: x.a, r: x.r || 'Divers', fait: !!achete[x.id] }; });
+  q.forEach(function (o) { if (o.t == 'add') L.push({ id: 'l' + o.a, a: o.a, r: 'Ajouté hors ligne', nouv: 1 }); });
+  return L;
+}
+function courses() {
+  var L = listeCourses(), g = {};
+  L.forEach(function (x) { (g[x.r] = g[x.r] || []).push(x); });
+  var h = '<div class="ajout"><input id="cin" placeholder="Ajouter (lait, pain…)" onkeydown="if(event.key==\'Enter\')ajouter()"><button class="prim" onclick="ajouter()">Ajouter</button></div>';
+  if (!L.length) h += '<p class="note">Rien à acheter.</p>';
+  Object.keys(g).forEach(function (r) { h += '<div class="rayon">' + esc(r) + '</div>' + g[r].map(function (x) {
+    return '<div class="ligne' + (x.fait ? ' fait' : '') + '" onclick="acheter(\'' + esc(x.id) + '\')">' + esc(x.a) + (x.fait || x.nouv ? '<span class="attente">en attente</span>' : '') + '</div>'; }).join(''); });
+  return h + '<p class="note">Touche un article pour le marquer acheté. Tout part au retour du réseau.</p>';
+}
+function ajouter() { var i = document.getElementById('cin'), v = (i.value || '').trim(); if (!v) return;
+  var q = lire('file', []); v.split(/\s*(?:,|;|\bet\b)\s*/).forEach(function (a) { a = a.trim(); if (a) q.push({ t: 'add', a: a.charAt(0).toUpperCase() + a.slice(1) }); });
+  ecrire('file', q); dessiner(); var j = document.getElementById('cin'); if (j) j.focus(); }
+function acheter(id) { var q = lire('file', []);
+  if (id.charAt(0) == 'l') q = q.filter(function (o) { return !(o.t == 'add' && 'l' + o.a == id); });
+  else if (q.some(function (o) { return o.t == 'buy' && o.id == id; })) q = q.filter(function (o) { return !(o.t == 'buy' && o.id == id); });
+  else q.push({ t: 'buy', id: id });
+  ecrire('file', q); dessiner(); }
+// À l'œil : urgences et échéances à quinze jours, lues dans la dernière copie du tableau de suivi
+function pourNadia(x) { if (/^(Litige|Amende|Info|Dette commune|Suivi)$/i.test(x.type || '')) return false; return /nadia|famille|7 personnes|bmw|adil|djibryl|aaliyah|mya|aaron/i.test(x.qui || ''); }
+function aLoeil() {
+  var s = lire('snap:suivi', null), nadia = lire('qui', '') == 'nadia', j15 = Date.now() + 15 * 86400000;
+  var L = ((s && s.r && s.r.lignes) || []).filter(function (x) { return x.type != 'Clos' && !/^Soldé/i.test(x.statut || '') && (!nadia || pourNadia(x)); })
+    .filter(function (x) { return x.urgent || (x.d && new Date(x.d).getTime() < j15); })
+    .sort(function (a, b) { return (b.urgent ? 1 : 0) - (a.urgent ? 1 : 0) || String(a.d || '9').localeCompare(String(b.d || '9')); });
+  if (!L.length) return '<p class="note">Rien d’urgent dans la dernière copie.</p>';
+  return L.map(function (x) { return '<div class="ligne' + (x.urgent ? ' u' : '') + '"><div><b>' + esc(x.dossier) + '</b><small>' +
+    esc([x.d ? new Date(x.d).toLocaleDateString('fr-BE') : '', x.montant ? x.montant + ' €' : '', x.action].filter(Boolean).join(' · ')) + '</small></div></div>'; }).join('');
+}
+function affaires() {
+  var c = lire('snap:carte', null), nadia = lire('qui', '') == 'nadia';
+  var L = ((c && c.r && c.r.lignes) || []).filter(function (x) { return x.afaire && (!nadia || !/^travail/.test(x.id)); })
+    .sort(function (a, b) { return (/URGENT/i.test(b.afaire) ? 1 : 0) - (/URGENT/i.test(a.afaire) ? 1 : 0); });
+  if (!L.length) return '<p class="note">Pas encore de copie de la carte Jarvis.</p>';
+  return L.map(function (x) { return '<div class="ligne' + (/URGENT/i.test(x.afaire) ? ' u' : '') + '"><div><b>' + esc(x.affaire) + '</b><small>' + esc(String(x.afaire).slice(0, 220)) + '</small></div></div>'; }).join('');
+}
+window.addEventListener('online', function () { if (document.getElementById('hl').style.display == 'block' && ouvert) dessiner(); });
+
+// ---------- Démarrage ----------
+if (navigator.onLine === false) horsLigne(); else enLigne();
+</script>
+</body>
+</html>
