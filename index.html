@@ -53,12 +53,15 @@ h1 img{width:30px;height:30px;border-radius:8px}
 // ===== Jarvis, lanceur de l'application (27/11/2026) =====
 // Ce dépôt est public : il ne contient aucune donnée. Les données arrivent du portail, après le code secret,
 // et ne sont gardées que sur ce téléphone pour le mode hors ligne.
-var EXEC = 'https://script.google.com/macros/s/AKfycbzOTyChj3jZEQ25XtAZl8pXXWEYQS6T63srCaixOxA40W4pTCGLe3Tm3RH5Nie41chW5A/exec';
-var MODE_TEST = true; // true : page de test du portail (avant la mise en service) ; false : page en service
+var EXEC_SERVICE = 'https://script.google.com/macros/s/AKfycbzOTyChj3jZEQ25XtAZl8pXXWEYQS6T63srCaixOxA40W4pTCGLe3Tm3RH5Nie41chW5A/exec';
+// Déploiement de test séparé (bouton « deploiement test » du dépôt portail-famille), invisible depuis l'adresse en service
+var EXEC_TEST = 'https://script.google.com/macros/s/AKfycbxwrA9au1sd9zI_x2YZaGBhZBKH1PeG3yQH6ukcG5E0rYbns82iS5086DCNlwp4CgFB/exec';
+var MODE_TEST = true; // true : page et déploiement de test (avant la mise en service) ; false : portail en service
 var ORIGINES = /^https:\/\/[a-z0-9-]*script\.googleusercontent\.com$/;
 
 var Q = new URLSearchParams(location.search), P = Q.get('p') || '';
 var test = Q.has('v') ? Q.get('v') == 'test' : MODE_TEST;
+var EXEC = test ? EXEC_TEST : EXEC_SERVICE;
 var cible = EXEC + '?' + [test ? 'v=test' : '', P ? 'p=' + encodeURIComponent(P) : ''].filter(Boolean).join('&');
 var pret = false, source = null, origine = '';
 document.getElementById('ouvrir').href = cible;
