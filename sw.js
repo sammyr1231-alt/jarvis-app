@@ -1,6 +1,6 @@
 // Jarvis : garde le lanceur sur le téléphone pour qu'il s'ouvre sans réseau.
 // Seuls les fichiers de ce dépôt sont gardés ; le portail Google n'est jamais intercepté.
-const VERSION = 'jarvis-2026-11-27-2';
+const VERSION = 'jarvis-2026-11-27-3';
 const FICHIERS = ['./', './index.html', './manifest.webmanifest', './icones/icone-192.png', './icones/icone-512.png',
   './icones/icone-masque-512.png', './icones/apple-touch-icon.png', './icones/favicon.png'];
 
