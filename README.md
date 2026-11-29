@@ -21,3 +21,8 @@ Le même lanceur passera tel quel sur le serveur Unraid de la maison : il suffir
 - 27/11/2026 (vers 15 h 35) : mise en service, accord de Sammy. `MODE_TEST` à `false` : l'application ouvre le portail en service (version 13, qui autorise l'affichage dans l'application). Ajouter `?v=test` à l'adresse pour ouvrir la page de test.
 - 27/11/2026 (vers 14 h 30) : publié sur https://sammyr1231-alt.github.io/jarvis-app/ . Vérifié dans le Chrome de Sammy : le portail de test s'affiche dans l'application et répond au lanceur.
 - 27/11/2026 : création. Icône orbe Jarvis, manifeste avec raccourcis, service de travail hors ligne, mode hors ligne (courses, à l'œil, affaires).
+
+
+## 29/11/2026
+
+Onglet « Appeler » en mode hors ligne : numéros de la famille et contacts utiles, lus dans la dernière copie du tableau « 00_Personnes et contacts (famille) » envoyée par le portail. Le filtre de la vue de Nadia utilise les prénoms de ce tableau au lieu d'une liste écrite dans le code. Cache du lanceur passé à la version jarvis-2026-11-29-1.

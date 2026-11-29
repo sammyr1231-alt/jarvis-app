@@ -34,6 +34,7 @@ h1 img{width:30px;height:30px;border-radius:8px}
 .dots{display:flex;gap:12px;justify-content:center;margin:16px 0}.dots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--acc)}.dots i.on{background:var(--acc)}
 #verrou{text-align:center;padding-top:6vh}#verrou p{color:var(--mute)}
 .onglets{display:flex;gap:6px;margin:6px 0 12px}.onglets button{flex:1;padding:9px 6px;font-size:14px}.onglets button.on{border-color:var(--acc);color:var(--acc)}
+a.ligne{color:inherit;text-decoration:none}
 .ligne{display:flex;align-items:center;gap:10px;padding:11px 12px;margin:0 0 6px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
 .ligne.u{border-color:var(--urg)}.ligne small{display:block;color:var(--mute);font-size:12.5px}
 .ligne.fait{opacity:.45;text-decoration:line-through}
@@ -137,12 +138,12 @@ function touche(k) {
       else { points(); document.getElementById('vmsg').textContent = 'Code incorrect.'; } }); }
 }
 function onglets() {
-  return '<div class="onglets">' + [['courses', 'Courses'], ['jour', 'À l’œil'], ['affaires', 'Affaires']].map(function (o) {
+  return '<div class="onglets">' + [['courses', 'Courses'], ['jour', 'À l’œil'], ['affaires', 'Affaires'], ['famille', 'Appeler']].map(function (o) {
     return '<button class="' + (vue == o[0] ? 'on' : '') + '" onclick="vue=\'' + o[0] + '\';dessiner()">' + o[1] + '</button>'; }).join('') + '</div>';
 }
 function dessiner() {
   var h = onglets();
-  if (vue == 'courses') h += courses(); else if (vue == 'jour') h += aLoeil(); else h += affaires();
+  if (vue == 'courses') h += courses(); else if (vue == 'jour') h += aLoeil(); else if (vue == 'famille') h += famille(); else h += affaires();
   h += '<p class="note" style="margin-top:18px">' + (navigator.onLine ? 'Le réseau semble revenu. ' : '') + '<button onclick="location.reload()">Ouvrir le portail</button></p>';
   entete(h);
 }
@@ -174,7 +175,10 @@ function acheter(id) { var q = lire('file', []);
   else q.push({ t: 'buy', id: id });
   ecrire('file', q); dessiner(); }
 // À l'œil : urgences et échéances à quinze jours, lues dans la dernière copie du tableau de suivi
-function pourNadia(x) { if (/^(Litige|Amende|Info|Dette commune|Suivi)$/i.test(x.type || '')) return false; return /nadia|famille|7 personnes|bmw|adil|djibryl|aaliyah|mya|aaron/i.test(x.qui || ''); }
+// Prénoms lus dans la dernière copie du tableau des personnes (source unique, 29/11/2026), jamais écrits ici.
+function prenoms() { var f = lire('snap:famille', null); return ((f && f.r && f.r.P) || []).map(function (p) { return norm(p.n); }).filter(function (n) { return n && n != 'sammy'; }); }
+function pourNadia(x) { if (/^(Litige|Amende|Info|Dette commune|Suivi)$/i.test(x.type || '')) return false;
+  return new RegExp(['nadia', 'famille', '7 personnes', 'bmw'].concat(prenoms()).join('|'), 'i').test(norm(x.qui)); }
 function aLoeil() {
   var s = lire('snap:suivi', null), nadia = lire('qui', '') == 'nadia', j15 = Date.now() + 15 * 86400000;
   var L = ((s && s.r && s.r.lignes) || []).filter(function (x) { return x.type != 'Clos' && !/^Soldé/i.test(x.statut || '') && (!nadia || pourNadia(x)); })
@@ -190,6 +194,19 @@ function affaires() {
     .sort(function (a, b) { return (/URGENT/i.test(b.afaire) ? 1 : 0) - (/URGENT/i.test(a.afaire) ? 1 : 0); });
   if (!L.length) return '<p class="note">Pas encore de copie de la carte Jarvis.</p>';
   return L.map(function (x) { return '<div class="ligne' + (/URGENT/i.test(x.afaire) ? ' u' : '') + '"><div><b>' + esc(x.affaire) + '</b><small>' + esc(String(x.afaire).slice(0, 220)) + '</small></div></div>'; }).join('');
+}
+// Appeler : numéros de la famille et contacts utiles, depuis la dernière copie du tableau des personnes
+function telFmt(t) { return String(t || '').replace(/^\+32/, '0'); }
+function famille() {
+  var f = lire('snap:famille', null), P = (f && f.r && f.r.P) || [], K = (f && f.r && f.r.K) || [];
+  if (!P.length && !K.length) return '<p class="note">Pas encore de copie des numéros. Ouvre une fois le portail avec du réseau.</p>';
+  var h = '<div class="rayon">Famille</div>' + P.filter(function (p) { return p.tel; }).map(function (p) {
+    return '<a class="ligne" href="tel:' + esc(p.tel) + '"><div><b>' + esc(p.n) + '</b><small>' + esc(telFmt(p.tel)) + '</small></div></a>'; }).join('');
+  var g = '';
+  K.filter(function (c) { return c.tel; }).forEach(function (c) {
+    if (c.g != g) { g = c.g; h += '<div class="rayon">' + esc(g) + '</div>'; }
+    h += '<a class="ligne' + (g == 'Urgences' ? ' u' : '') + '" href="tel:' + esc(c.tel) + '"><div><b>' + esc(c.n) + '</b><small>' + esc([c.r, telFmt(c.tel)].filter(Boolean).join(' · ')) + '</small></div></a>'; });
+  return h + '<p class="note">Touche un nom pour appeler.</p>';
 }
 window.addEventListener('online', function () { if (document.getElementById('hl').style.display == 'block' && ouvert) dessiner(); });
 
