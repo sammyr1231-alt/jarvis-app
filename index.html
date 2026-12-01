@@ -189,11 +189,19 @@ function aLoeil() {
     esc([x.d ? new Date(x.d).toLocaleDateString('fr-BE') : '', x.montant ? x.montant + ' €' : '', x.action].filter(Boolean).join(' · ')) + '</small></div></div>'; }).join('');
 }
 function affaires() {
-  var c = lire('snap:carte', null), nadia = lire('qui', '') == 'nadia';
-  var L = ((c && c.r && c.r.lignes) || []).filter(function (x) { return x.afaire && (!nadia || !/^travail/.test(x.id)); })
-    .sort(function (a, b) { return (/URGENT/i.test(b.afaire) ? 1 : 0) - (/URGENT/i.test(a.afaire) ? 1 : 0); });
+  // 01/12/2026 : voyants de la carte Jarvis (colonne Voyant), affaires de la maison en tête, rouge puis orange puis vert.
+  var c = lire('snap:carte', null), nadia = lire('qui', '') == 'nadia', rg = { rouge: 0, orange: 1, vert: 2 };
+  var L = ((c && c.r && c.r.lignes) || []).filter(function (x) { return (x.afaire || x.raison) && (!nadia || !/^travail/.test(x.id)); });
   if (!L.length) return '<p class="note">Pas encore de copie de la carte Jarvis.</p>';
-  return L.map(function (x) { return '<div class="ligne' + (/URGENT/i.test(x.afaire) ? ' u' : '') + '"><div><b>' + esc(x.affaire) + '</b><small>' + esc(String(x.afaire).slice(0, 220)) + '</small></div></div>'; }).join('');
+  var cle = function (x) { return rg[x.voyant] != null ? rg[x.voyant] : (/URGENT/i.test(x.afaire) ? 0 : 3); };
+  var estMaison = function (x) { return /^maison/.test(x.id) || x.id == 'admin.assurances'; };
+  L.sort(function (a, b) { return cle(a) - cle(b); });
+  var pt = { rouge: 'var(--urg)', orange: '#FFB27A', vert: '#36d1a0' };
+  var ligne = function (x) { var u = cle(x) == 0;
+    return '<div class="ligne' + (u ? ' u' : '') + '"><span style="flex:none;width:10px;height:10px;border-radius:50%;background:' + (pt[x.voyant] || 'var(--mute)') + '"></span><div><b>' + esc(x.affaire) + '</b><small>' +
+      esc(x.raison || String(x.afaire).slice(0, 220)) + '</small></div></div>'; };
+  var M = L.filter(estMaison), A = L.filter(function (x) { return !estMaison(x); });
+  return (M.length ? '<p class="note"><b>Maison Hellestraat 27</b></p>' + M.map(ligne).join('') + '<p class="note"><b>Autres affaires</b></p>' : '') + A.map(ligne).join('');
 }
 // Appeler : numéros de la famille et contacts utiles, depuis la dernière copie du tableau des personnes
 function telFmt(t) { return String(t || '').replace(/^\+32/, '0'); }

@@ -26,3 +26,8 @@ Le même lanceur passera tel quel sur le serveur Unraid de la maison : il suffir
 ## 29/11/2026
 
 Onglet « Appeler » en mode hors ligne : numéros de la famille et contacts utiles, lus dans la dernière copie du tableau « 00_Personnes et contacts (famille) » envoyée par le portail. Le filtre de la vue de Nadia utilise les prénoms de ce tableau au lieu d'une liste écrite dans le code. Cache du lanceur passé à la version jarvis-2026-11-29-1.
+
+
+## 01/12/2026
+
+Onglet « Affaires » hors ligne : voyants de la carte Jarvis (pastille rouge, orange, verte et raison), affaires de la maison Hellestraat 27 en tête, puis les autres, rouge d'abord. Nécessite la carte avec les voyants (branche synoptique ou salle-maison du portail). Cache du lanceur passé à la version jarvis-2026-12-01-1. Branche affaires-maison, à fusionner à la mise en service du portail.
